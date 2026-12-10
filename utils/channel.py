@@ -110,11 +110,33 @@ def get_channel_data_from_file(channels, file, whitelist, open_local=config.open
     return channels
 
 
+def project_channel_data(data: CategoryChannelData, template: CategoryChannelData) -> CategoryChannelData:
+    """Keep cached sources for channels in the current template, including moved channels."""
+    sources_by_name = defaultdict(list)
+    seen_urls = defaultdict(set)
+    for channel_obj in data.values():
+        for name, info_list in channel_obj.items():
+            for info in info_list:
+                url = info.get("url") if info else None
+                if url and url not in seen_urls[name]:
+                    sources_by_name[name].append(info)
+                    seen_urls[name].add(url)
+
+    return {
+        category: {
+            name: list(sources_by_name.get(name, []))
+            for name in channel_obj
+        }
+        for category, channel_obj in template.items()
+    }
+
+
 def get_channel_items() -> CategoryChannelData:
     """
     Get the channel items from the source file
     """
     user_source_file = resource_path(config.source_file)
+    frozen_channels.clear()
     channels = defaultdict(lambda: defaultdict(list))
     live_data = None
     hls_data = None
@@ -138,7 +160,7 @@ def get_channel_items() -> CategoryChannelData:
         if os.path.exists(constants.cache_path):
             try:
                 with gzip.open(constants.cache_path, "rb") as file:
-                    old_result = pickle.load(file)
+                    old_result = project_channel_data(pickle.load(file), channels)
                     max_delay = config.speed_test_timeout * 1000
                     min_resolution_value = config.min_resolution_value
                     for cate, data in channels.items():
@@ -155,9 +177,13 @@ def get_channel_items() -> CategoryChannelData:
                                             try:
                                                 delay = info.get("delay", 0)
                                                 resolution = info.get("resolution")
-                                                if (delay == -1 or delay > max_delay) or info.get("speed") == 0 or (
-                                                        resolution and get_resolution_value(
-                                                    resolution) < min_resolution_value):
+                                                below_min_resolution = (
+                                                    config.open_filter_resolution
+                                                    and not config.open_supply
+                                                    and resolution
+                                                    and get_resolution_value(resolution) < min_resolution_value
+                                                )
+                                                if (delay == -1 or delay > max_delay) or info.get("speed") == 0 or below_min_resolution:
                                                     frozen_channels.add(info["url"])
                                                     continue
                                                 if info["origin"] == "whitelist" and not any(
@@ -526,7 +552,7 @@ def append_data_to_info_data(
             delay = item.get("delay")
             speed = item.get("speed")
             resolution = item.get("resolution")
-            url_origin = item.get("origin", origin)
+            url_origin = item.get("origin") or origin
             ipv_type = item.get("ipv_type")
             location = item.get("location")
             isp = item.get("isp")
@@ -558,44 +584,13 @@ def append_data_to_info_data(
             if isp and isp_list and not any(item in isp for item in isp_list):
                 continue
 
-            for idx, info in enumerate(info_data[category][name]):
-                if not info.get("url"):
-                    continue
-
-                info_host = get_url_host(info["url"])
-                if info_host == host:
-                    info_url = info["url"]
-                    # Replace if new URL is shorter or has headers
-                    if len(info_url) > len(url) or headers:
-                        if url in existing_urls:
-                            existing_urls.remove(url)
-                        existing_urls.add(info_url)
-                        info_data[category][name][idx] = {
-                            "id": channel_id,
-                            "url": info_url,
-                            "host": host,
-                            "date": date,
-                            "delay": delay,
-                            "speed": speed,
-                            "resolution": resolution,
-                            "origin": origin,
-                            "ipv_type": ipv_type,
-                            "location": location,
-                            "isp": isp,
-                            "headers": headers,
-                            "catchup": catchup,
-                            "extra_info": extra_info
-                        }
-                    break
-                continue
-
             if whitelist and check_url_by_keywords(url, whitelist):
                 url_origin = "whitelist"
 
             if (not check or
                     url_origin in ["whitelist", "live", "hls"] or
                     (check_ipv_type_match(ipv_type) and
-                     not check_url_by_keywords(url, blacklist))):
+                     (not blacklist or not check_url_by_keywords(url, blacklist)))):
                 channel_list.append({
                     "id": channel_id,
                     "url": url,
@@ -635,6 +630,7 @@ def append_old_data_to_info_data(info_data, cate, name, data, whitelist=None, bl
         cate,
         name,
         data,
+        origin="subscribe",
         whitelist=whitelist,
         blacklist=blacklist,
         ipv_type_data=ipv_type_data

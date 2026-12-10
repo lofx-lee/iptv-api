@@ -57,7 +57,7 @@ other features, under development...
 
 📍Subscription sources are from:
 
-- [Guovin/iptv-database](https://github.com/Guovin/iptv-database)
+- [Guovin/iptv-api](https://github.com/Guovin/iptv-api)
 - [iptv-org/iptv](https://github.com/iptv-org/iptv)
 - [suxuang/myIPTV](https://github.com/suxuang/myIPTV)
 - [kimwang1978/collect-tv-txt](https://github.com/kimwang1978/collect-tv-txt)
@@ -97,25 +97,25 @@ other features, under development...
 - Default
 
 ```bash
-https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u
+https://raw.githubusercontent.com/lofx-lee/iptv-api/master/output/user_result.m3u
 ```
 
 - IPv6
 
 ```bash
-https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/ipv6/result.m3u
+https://raw.githubusercontent.com/lofx-lee/iptv-api/master/output/ipv6/result.m3u
 ```
 
 - IPv4
 
 ```bash
-https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/ipv4/result.m3u
+https://raw.githubusercontent.com/lofx-lee/iptv-api/master/output/ipv4/result.m3u
 ```
 
 ### VOD source
 
 ```bash
-https://raw.githubusercontent.com/Guovin/iptv-api/gd/source.json
+https://raw.githubusercontent.com/lofx-lee/iptv-api/master/source.json
 ```
 
 ## Config

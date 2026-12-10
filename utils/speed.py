@@ -180,29 +180,6 @@ async def get_result(url: str, headers: dict = None, resolution: str = None,
         return info
 
 
-async def get_delay_requests(url, timeout=speed_test_timeout, proxy=None):
-    """
-    Get the delay of the url by requests
-    """
-    async with ClientSession(
-            connector=TCPConnector(ssl=False), trust_env=True
-    ) as session:
-        start = time()
-        end = None
-        try:
-            async with session.get(url, timeout=timeout, proxy=proxy) as response:
-                if response.status == 404:
-                    return -1
-                content = await response.read()
-                if content:
-                    end = time()
-                else:
-                    return -1
-        except Exception as e:
-            return -1
-        return int(round((end - start) * 1000)) if end else -1
-
-
 def check_ffmpeg_installed_status():
     """
     Check ffmpeg is installed

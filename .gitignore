@@ -2,3 +2,10 @@ dist
 build
 updates/multicast/multicast_region_result.json
 .idea
+__pycache__/
+*.py[cod]
+output/data/cache.pkl
+output/log/*.log
+output/**/live.*
+output/**/hls.*
+output/data/rtmp.db

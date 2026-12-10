@@ -18,6 +18,7 @@ from updates.online_search import get_channels_by_online_search
 from updates.subscribe import get_channels_by_subscribe_urls
 from utils.channel import (
     get_channel_items,
+    project_channel_data,
     append_total_data,
     test_speed,
     write_channel_to_file, sort_channel_result,
@@ -173,10 +174,11 @@ class UpdateSource:
                     first_channel_name=channel_names[0],
                 )
                 if config.open_history:
+                    cache_result = project_channel_data(cache_result, self.channel_items)
                     if os.path.exists(constants.cache_path):
                         with gzip.open(constants.cache_path, "rb") as file:
                             try:
-                                cache = pickle.load(file)
+                                cache = project_channel_data(pickle.load(file), self.channel_items)
                             except EOFError:
                                 cache = {}
                             cache_result = merge_objects(cache, cache_result, match_key="url")
